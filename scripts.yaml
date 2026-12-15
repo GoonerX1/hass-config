@@ -40,10 +40,10 @@
       - light.kitchen_light_switch_light_2
   mode: single
 '1581635745828':
-  alias: Kitchen Radio Kerrang
+  alias: Kitchen Radio X!
   sequence:
   - data:
-      source: Kerrang! Radio
+      source: Radio X
     target:
       device_id: 3c6c5cb7d66589d40e346aadabd62c24
     action: media_player.select_source
@@ -52,27 +52,14 @@
     target:
       device_id: 3c6c5cb7d66589d40e346aadabd62c24
     action: media_player.volume_set
-  - delay:
-      hours: 0
-      minutes: 30
-      seconds: 0
-      milliseconds: 0
-  - data:
-      source: LBC London
+  - action: media_player.media_play
+    metadata: {}
     target:
-      device_id: 3c6c5cb7d66589d40e346aadabd62c24
-    action: media_player.select_source
-  - delay:
-      hours: 1
-      minutes: 20
-      seconds: 0
-      milliseconds: 0
-  - data: {}
-    target:
-      device_id: 3c6c5cb7d66589d40e346aadabd62c24
-    action: media_player.media_stop
+      entity_id: media_player.kitchen_sonos_sonos
+    data: {}
   mode: single
   icon: mdi:radio
+  description: ''
 adrian_is_home:
   alias: Adrian is home
   icon: mdi:star
@@ -171,34 +158,6 @@ run_hot_water_for_1hr:
       entity_id: input_boolean.run_hot_water
   alias: Run Hot Water for 1hr
   description: ''
-sonos_play_radio_x:
-  sequence:
-  - action: media_player.play_media
-    target:
-      entity_id: media_player.kitchen_sonos_sonos
-    data:
-      media_content_id: FV:2/27
-      media_content_type: favorite_item_id
-    metadata:
-      title: Radio X UK
-      thumbnail: https://dtu8ldmaopof3.cloudfront.net/i/b64aHR0cDovL2hlcmFsZC5tdXNpY3JhZGlvLmNvbS9tZWRpYS8yOTcxN2M5OS0xNGZmLTRlYmEtOTQxMS1kMDEzYWE0YzQ0MDcucG5n_640.jpg
-      media_class: genre
-      children_media_class:
-      navigateIds:
-      - {}
-      - media_content_type: favorites
-        media_content_id: ''
-      - media_content_type: favorites_folder
-        media_content_id: object.item.audioItem.audioBroadcast
-  - action: media_player.volume_set
-    metadata: {}
-    data:
-      volume_level: 0.12
-    target:
-      entity_id: media_player.kitchen_sonos_sonos
-  alias: 'Sonos: Play Radio X'
-  description: ''
-  icon: mdi:radio
 periodic_lights:
   alias: Periodic Lights
   sequence:
@@ -329,3 +288,61 @@ radarr_add:
     response_variable: add_result
   - stop: ''
     response_variable: add_result
+cloud9_renew_subscription:
+  alias: 'Cloud9: Renew subscription'
+  description: Rolls a Cloud9 renewal date forward by N months (default 12) from its
+    current renewal date, or sets an exact date if one is given.
+  fields:
+    exact_date:
+      description: Leave blank to extend by months instead.
+      name: Exact new date (optional)
+      selector:
+        date: {}
+    months:
+      default: 12
+      description: Ignored if an exact date is set.
+      name: Extend by (months)
+      selector:
+        number:
+          max: 36
+          min: 1
+          mode: box
+          unit_of_measurement: months
+    person:
+      default: Adrian
+      name: Who
+      required: true
+      selector:
+        select:
+          options:
+          - Adrian
+          - Jonathan
+          - Mark
+          - Sam & Freddie
+  icon: mdi:calendar-refresh
+  mode: queued
+  sequence:
+  - variables:
+      target_entity: '{{ {''Adrian'': ''input_datetime.cloud9_adrian_renewal_date'',
+        ''Jonathan'': ''input_datetime.cloud9_jonathan_renewal_date'', ''Mark'': ''input_datetime.cloud9_mark_renewal_date'',
+        ''Sam & Freddie'': ''input_datetime.cloud9_sam_freddie_renewal_date''}[person]
+        }}'
+  - variables:
+      new_date: '{% if exact_date is defined and exact_date %}{{ exact_date }}{% else
+        %}{% set cur = states(target_entity) %}{% set base = as_datetime(cur).date()
+        if cur not in [''unknown'',''unavailable'',''''] else now().date() %}{% set
+        m = base.month - 1 + (months | int(12)) %}{% set y = base.year + m // 12 %}{%
+        set mo = m % 12 + 1 %}{% set leap = (y % 4 == 0 and (y % 100 != 0 or y % 400
+        == 0)) %}{% set dim = [31, 29 if leap else 28, 31, 30, 31, 30, 31, 31, 30,
+        31, 30, 31][mo - 1] %}{{ ''%04d-%02d-%02d'' | format(y, mo, [base.day, dim]
+        | min) }}{% endif %}'
+  - action: input_datetime.set_datetime
+    data:
+      date: '{{ new_date }}'
+    target:
+      entity_id: '{{ target_entity }}'
+  - action: notify.persistent_notification
+    data:
+      message: '{{ person }}''s Cloud9 renewal date is now {{ as_datetime(new_date).strftime(''%d/%m/%Y'')
+        }}.'
+      title: Cloud9 renewal updated

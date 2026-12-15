@@ -170,6 +170,14 @@
       - camera.blink_back_gate
       - camera.blink_front_door
     data: {}
+  - action: switch.turn_on
+    metadata: {}
+    target:
+      entity_id:
+      - switch.g5_bullet_none
+      - switch.g6_entry_none
+      - switch.2rm_back_gate_g4_none
+    data: {}
   mode: single
 - id: '1580662467114'
   alias: DisArm items Home
@@ -193,15 +201,25 @@
       - input_boolean.light_replay_enabled
       - input_boolean.away_mode
     action: input_boolean.turn_off
-  - action: script.sonos_play_radio_x
-    metadata: {}
-    data: {}
   - action: camera.disable_motion_detection
     metadata: {}
     target:
       entity_id:
       - camera.blink_back_gate
       - camera.blink_front_door
+    data: {}
+  - action: switch.turn_off
+    metadata: {}
+    target:
+      entity_id:
+      - switch.g5_bullet_none
+      - switch.g6_entry_none
+      - switch.2rm_back_gate_g4_none
+    data: {}
+  - action: script.turn_on
+    metadata: {}
+    target:
+      entity_id: script.1581635745828
     data: {}
   mode: single
 - id: '1580663686647'
@@ -567,8 +585,10 @@
   - to:
     - 'on'
     entity_id:
-    - binary_sensor.stairway_trisensor_motion_detection
+    - binary_sensor.1st_staurs_motion
     trigger: state
+    from:
+    - 'off'
   conditions:
   - condition: and
     conditions:
@@ -592,7 +612,7 @@
   - to:
     - 'on'
     entity_id:
-    - binary_sensor.stairway_trisensor_motion_detection
+    - binary_sensor.1st_staurs_motion
     trigger: state
     from:
     - 'off'
@@ -1090,13 +1110,18 @@
   - condition: and
     conditions:
     - condition: state
-      entity_id: group.household
-      state: home
-    - condition: state
       entity_id: binary_sensor.workday_sensor
       state: 'on'
-  - condition: or
-    conditions: []
+    - condition: or
+      conditions:
+      - condition: state
+        entity_id: person.hannah_vaugon
+        state:
+        - home
+      - condition: state
+        entity_id: person.adrian_chapman
+        state:
+        - home
   actions:
   - action: light.turn_on
     target:
@@ -1160,10 +1185,10 @@
 - id: '1666026363419'
   alias: Turn off Office Light if on after 18:00
   description: ''
-  trigger:
-  - platform: time
-    at: '18:00:00'
-  condition:
+  triggers:
+  - at: '18:00:00'
+    trigger: time
+  conditions:
   - condition: state
     entity_id: binary_sensor.workday_sensor
     state: 'on'
@@ -1174,12 +1199,12 @@
       hours: 0
       minutes: 15
       seconds: 0
-  action:
-  - service: switch.turn_off
+  actions:
+  - action: light.turn_off
     metadata: {}
-    data: {}
     target:
-      device_id: dccbd2a4d0af9527ffc04944ecdbacdb
+      entity_id: light.office_light_switch
+    data: {}
   mode: single
 - id: '1669128667283'
   alias: Home Tablet Power
@@ -1355,9 +1380,8 @@
   description: ''
   triggers:
   - entity_id:
-    - media_player.sony_xr_55a84j
-    - media_player.living_room_tv
     - media_player.playstation_5
+    - media_player.living_room_living_room_tv
     to:
     - playing
     trigger: state
@@ -1366,6 +1390,12 @@
     entity_id: ec9e1dd98e9a247876bac54e23061d4c
     type: turned_on
     trigger: device
+  - trigger: media_player.turned_on
+    target:
+      entity_id: media_player.living_room_living_room_tv
+    options:
+      behavior: each
+      for: 00:00:00
   conditions:
   - condition: and
     conditions:
@@ -1385,9 +1415,9 @@
   - condition: not
     conditions:
     - condition: state
-      entity_id: media_player.sony_xr_55a84j
-      attribute: app_name
-      state: YouTube
+      entity_id: media_player.living_room_living_room_tv
+      state:
+      - YouTube
   - condition: state
     entity_id: input_boolean.its_dark_inside
     state:
@@ -1404,9 +1434,7 @@
   description: ''
   triggers:
   - entity_id:
-    - media_player.living_room_tv
     - media_player.living_room_living_room_tv
-    - media_player.sony_xr_55a84j
     from:
     - playing
     for:
@@ -1719,11 +1747,6 @@
   conditions:
   - condition: or
     conditions:
-    - condition: device
-      device_id: 77a54e443e0b2cae3cda2af54ff779ec
-      domain: media_player
-      entity_id: media_player.sony_xr_55a84j
-      type: is_on
     - condition: state
       entity_id: media_player.living_room_living_room_tv
       state:
@@ -1735,9 +1758,9 @@
       entity_id: media_player.sonos_one
       state: playing
     - condition: device
-      device_id: 77a54e443e0b2cae3cda2af54ff779ec
+      device_id: 8ced8ebe8bf65ca7f49f7643982a9051
       domain: media_player
-      entity_id: media_player.sony_xr_55a84j
+      entity_id: 9d2cc7e7fb814b7b783201d24d884c91
       type: is_playing
     - condition: state
       entity_id: switch.ps5_993_power
@@ -1747,10 +1770,6 @@
       domain: media_player
       entity_id: ec9e1dd98e9a247876bac54e23061d4c
       type: is_on
-    - condition: state
-      entity_id: media_player.living_room_tv
-      state:
-      - 'on'
     - condition: state
       entity_id: media_player.playstation_5
       state:
@@ -1908,10 +1927,10 @@
   - condition: or
     conditions:
     - condition: device
+      device_id: 8ced8ebe8bf65ca7f49f7643982a9051
+      domain: media_player
+      entity_id: 9d2cc7e7fb814b7b783201d24d884c91
       type: is_on
-      device_id: 19694d37edd138b447f7fb218c80174e
-      entity_id: 557def1149d66da651e551402318a885
-      domain: remote
     - condition: device
       type: is_on
       device_id: 48a0dae986d97ba64e8aca48f1612eb6
@@ -2765,7 +2784,9 @@
   mode: single
 - id: '1747754792264'
   alias: 'Helper: It''s Dark Inside'
-  description: ''
+  description: 'Turns on its_dark_inside after 14:00 once the sun is below 5 degrees
+    and garden lux is below 150 (whichever happens last), or when a camera reports
+    dark. Turned off by ''Helper: It''s Light''.'
   triggers:
   - trigger: state
     entity_id:
@@ -2776,14 +2797,21 @@
     - 'on'
     from:
     - 'off'
+    id: camera_dark
   - trigger: numeric_state
     entity_id:
     - sensor.garden_illuminance
-    below: 100
+    below: 150
     for:
       hours: 0
       minutes: 5
       seconds: 0
+    id: lux_below_150
+  - trigger: numeric_state
+    entity_id: sun.sun
+    attribute: elevation
+    below: 5
+    id: sun_below_5
   conditions:
   - condition: time
     after: '14:00:00'
@@ -2794,6 +2822,13 @@
         value:
           active_choice: number
           number: 5
+  - condition: or
+    conditions:
+    - condition: trigger
+      id: camera_dark
+    - condition: numeric_state
+      entity_id: sensor.garden_illuminance
+      below: 150
   actions:
   - action: input_boolean.turn_on
     metadata: {}
@@ -3043,8 +3078,6 @@
       '
   actions:
   - action: ms365_mail.mail_send
-    target:
-      entity_id: sensor.x1ade_mail_mail
     data:
       subject: Arsenal - Match Reminder
       message: 'The match between {{ state_attr(''sensor.calciolive_next_eng_1_arsenal'',
@@ -3052,14 +3085,14 @@
         ''matches'')[0].away_team }} will start in 15 minutes!
 
         '
-      data:
-        image: '{{ state_attr(''sensor.calciolive_next_eng_1_arsenal'', ''team_logo'')
-          }}
-
-          '
-      to: adrian@x1ade.co.uk
+      to:
+      - adrian@x1ade.co.uk
       from: adrian@x1ade.co.uk
       message_is_html: true
+      photos:
+      - '{{ state_attr(''sensor.calciolive_next_eng_1_arsenal'', ''team_logo'') }}'
+    target:
+      entity_id: sensor.x1ade_mail_mail
   - data:
       title: Arsenal - Match Reminder
       message: 'The match between {{ state_attr(''sensor.calciolive_next_eng_1_arsenal'',
@@ -4361,10 +4394,13 @@
 - id: '1788004607298'
   alias: 'Heating: Schedule'
   description: 'Single source of truth for heating. All VTherms stay in Heat mode
-    and are driven by preset: Comfort only when ALL of: 15:00-22:00, someone home
-    (binary_sensor.anyone_home) and garden temperature below 13C. At every other time:
-    Frost (7C). Re-evaluates on window start/end, presence change, garden temperature
-    crossing 13C, and 60s after HA restart. Replaces ''Heating: Turn on''.'
+    and are driven by preset: Comfort only when ALL of: 15:00-22:00, garden temperature
+    below 13C, and EITHER someone is home (binary_sensor.anyone_home) OR the nearest
+    person (Proximity integration, zone Home) is within 6 km and travelling towards
+    home (pre-heat). At every other time: Frost (7C). Re-evaluates on window start/end,
+    presence change, proximity approach/heading away, garden temperature crossing
+    13C, and 60s after HA restart. Kitchen uses its own VTherm presets (comfort 18C);
+    other rooms use central presets.'
   triggers:
   - event: start
     id: Startup
@@ -4384,6 +4420,18 @@
       minutes: 10
     id: Left
     to: 'off'
+    trigger: state
+  - below: 6000
+    entity_id: sensor.home_nearest_distance
+    id: Approaching
+    trigger: numeric_state
+  - entity_id: sensor.home_nearest_direction_of_travel
+    id: Approaching
+    to: towards
+    trigger: state
+  - entity_id: sensor.home_nearest_direction_of_travel
+    id: HeadingAway
+    to: away_from
     trigger: state
   - below: 13
     entity_id: sensor.garden_temperature
@@ -4417,12 +4465,23 @@
       - after: '15:00:00'
         before: '22:00:00'
         condition: time
-      - condition: state
-        entity_id: binary_sensor.anyone_home
-        state: 'on'
       - below: 13
         condition: numeric_state
         entity_id: sensor.garden_temperature
+      - alias: Someone home, or someone within 6 km heading home (Proximity)
+        condition: or
+        conditions:
+        - condition: state
+          entity_id: binary_sensor.anyone_home
+          state: 'on'
+        - condition: and
+          conditions:
+          - below: 6000
+            condition: numeric_state
+            entity_id: sensor.home_nearest_distance
+          - condition: state
+            entity_id: sensor.home_nearest_direction_of_travel
+            state: towards
       sequence:
       - action: climate.set_preset_mode
         alias: 'Heating allowed: Comfort'
@@ -4603,7 +4662,7 @@
       - action: switch.turn_off
         target:
           entity_id: switch.tablet_usb_switch
-    - alias: Battery at 50% - start charging
+    - alias: Battery at 20% - start charging
       conditions:
       - condition: trigger
         id: low
@@ -4716,6 +4775,15 @@
       minutes: 5
       seconds: 0
     trigger: numeric_state
+  - trigger: state
+    entity_id:
+    - binary_sensor.g4_instant_is_dark
+    - binary_sensor.g5_bullet_is_dark_2
+    - binary_sensor.g6_entry_is_dark
+    to:
+    - 'on'
+    from:
+    - 'off'
   conditions:
   - after: '14:00:00'
     condition: time
@@ -4731,3 +4799,215 @@
     target:
       entity_id: input_boolean.its_dark_outside
   mode: single
+- id: '1795257288164'
+  alias: 'Bedroom Sonos: enable 06:00 alarm for 06:30 Body Fresh class'
+  description: The evening before a Body Fresh Fitness class starting at 06:30, turns
+    on the Bedroom Sonos 06:00 Once alarm. Matches 'Body Fresh' in the event location
+    or title (class titles are e.g. 'TEAMS | IGNITE').
+  triggers:
+  - entity_id: calendar.x1ade_calendars_calendar
+    event: start
+    offset: '-10:00:00'
+    trigger: calendar
+  conditions:
+  - condition: template
+    value_template: '{{ ''body fresh'' in ((trigger.calendar_event.location or '''')
+      ~ '' '' ~ (trigger.calendar_event.summary or '''')) | lower }}'
+  - condition: template
+    value_template: '{{ (as_datetime(trigger.calendar_event.start) | as_local).strftime(''%H:%M'')
+      == ''06:30'' }}'
+  actions:
+  - action: switch.turn_on
+    target:
+      entity_id: switch.sonos_alarm_1065
+  mode: queued
+- id: '1796216465715'
+  alias: 'Bedroom Sonos: keep alarm snapshot up to date'
+  description: Copies the enabled Bedroom Sonos alarms (time + recurrence) into input_text.bedroom_sonos_alarm_snapshot
+    whenever the Sonos is online, so the backup alarm still knows the schedule if
+    the speaker drops off the network overnight.
+  triggers:
+  - entity_id:
+    - switch.sonos_alarm_1
+    - switch.sonos_alarm_1065
+    - switch.sonos_alarm_1448
+    - switch.sonos_alarm_1459
+    - switch.sonos_alarm_224
+    - switch.sonos_alarm_427
+    note: Fires on state and attribute changes (time / recurrence edits in the Sonos
+      app).
+    trigger: state
+  - event: start
+    trigger: homeassistant
+  - minutes: '7'
+    note: Hourly safety net; also picks up new bedroom alarms created in the Sonos
+      app.
+    trigger: time_pattern
+  conditions:
+  - condition: not
+    conditions:
+    - condition: state
+      entity_id: switch.sonos_alarm_224
+      state:
+      - unavailable
+      - unknown
+    note: Only snapshot while the Sonos is online; otherwise keep the last good snapshot.
+  actions:
+  - action: input_text.set_value
+    data:
+      value: '{% set ns = namespace(out=[]) %}{% for e in area_entities(''d18184dcecde4674b20e659605dec5e6'')
+        | select(''match'', ''switch\.sonos_alarm_\d+$'') | list %}{% if is_state(e,
+        ''on'') and state_attr(e, ''time'') %}{% set ns.out = ns.out + [e.split(''.'')[1]
+        ~ ''@'' ~ state_attr(e, ''time'')[:5] ~ ''@'' ~ state_attr(e, ''recurrence'')]
+        %}{% endif %}{% endfor %}{{ ns.out | join('','') }}'
+    target:
+      entity_id: input_text.bedroom_sonos_alarm_snapshot
+  max: 5
+  mode: queued
+- id: '1796216473801'
+  alias: 'Bedroom: backup alarm on Voice if Sonos doesn''t ring'
+  description: At each bedroom Sonos alarm time, waits 90 s for the Bedroom Sonos
+    to start playing. If it doesn't (offline or failed), sounds the alarm on the bedroom
+    Voice device instead.
+  triggers:
+  - at: sensor.bedroom_next_sonos_alarm
+    trigger: time
+  conditions: []
+  actions:
+  - variables:
+      due: '{{ now().strftime(''%H:%M'') }}'
+  - note: Gives the Sonos 90 s to start its own alarm; covers both offline and online-but-silent.
+    timeout: 00:01:30
+    wait_template: '{{ is_state(''media_player.bedroom_sonos'', ''playing'') }}'
+  - if:
+    - condition: template
+      value_template: '{{ wait.completed }}'
+    then:
+    - stop: Sonos alarm is playing normally
+  - action: media_player.volume_set
+    data:
+      volume_level: 0.5
+    target:
+      entity_id: media_player.voice_bedroom
+  - action: assist_satellite.announce
+    data:
+      message: Good morning. The bedroom Sonos isn't responding, so this is your backup
+        alarm.
+      preannounce: true
+    target:
+      entity_id: assist_satellite.home_assistant_voice_093880_assist_satellite
+  - action: music_assistant.play_media
+    data:
+      media_id: Kerrang! Radio
+      media_type: radio
+    target:
+      entity_id: media_player.voice_bedroom
+  - action: input_text.set_value
+    data:
+      value: '{{ states(''input_text.bedroom_sonos_alarm_snapshot'').split('','')
+        | reject(''search'', ''@'' ~ due ~ ''@ONCE$'') | join('','') }}'
+    note: Once-only alarms are dropped after the backup plays so they don't repeat
+      while the Sonos is offline.
+    target:
+      entity_id: input_text.bedroom_sonos_alarm_snapshot
+  - timeout: 00:30:00
+    wait_template: '{{ not is_state(''media_player.voice_bedroom'', ''playing'') }}'
+  - if:
+    - condition: template
+      value_template: '{{ not wait.completed }}'
+    note: Auto-stop after 30 min, matching the Sonos alarm duration.
+    then:
+    - action: media_player.media_stop
+      target:
+        entity_id: media_player.voice_bedroom
+  mode: single
+- id: '1797178489894'
+  alias: 'Ebony: Turn off Live tracking in a zone'
+  description: Turns off Live tracking on Ebony's Tractive collar when it arrives
+    in any configured zone, to save battery.
+  triggers:
+  - entity_id: device_tracker.tracker_dwbrefuh
+    not_to:
+    - not_home
+    - unavailable
+    - unknown
+    trigger: state
+  conditions:
+  - condition: state
+    entity_id: switch.tracker_dwbrefuh_live_tracking
+    state: 'on'
+  actions:
+  - action: switch.turn_off
+    target:
+      entity_id: switch.tracker_dwbrefuh_live_tracking
+  mode: single
+- id: '1797252996678'
+  alias: 'Tdarr: Notify on new errors'
+  description: Notifies when the Tdarr transcode-error or health-check-error counts
+    go up. Refreshes the Tdarr REST detail sensors (packages/tdarr.yaml) and lists
+    the newest failed files with their error reason.
+  triggers:
+  - entity_id: sensor.hub_tdarr_server_192_168_34_76_tdarr_stats_transcodeerrorcount
+    id: transcode
+    not_from:
+    - unavailable
+    - unknown
+    not_to:
+    - unavailable
+    - unknown
+    trigger: state
+  - entity_id: sensor.hub_tdarr_server_192_168_34_76_tdarr_stats_healtherrorcount
+    id: health
+    not_from:
+    - unavailable
+    - unknown
+    not_to:
+    - unavailable
+    - unknown
+    trigger: state
+  conditions:
+  - alias: Count went up (ignores resets/clears)
+    condition: template
+    value_template: '{{ is_number(trigger.from_state.state) and is_number(trigger.to_state.state)
+      and trigger.to_state.state | int > trigger.from_state.state | int }}'
+  actions:
+  - variables:
+      details_entity: '{{ ''sensor.tdarr_latest_transcode_errors'' if trigger.id ==
+        ''transcode'' else ''sensor.tdarr_latest_health_errors'' }}'
+      kind: '{{ ''Transcode'' if trigger.id == ''transcode'' else ''Health check''
+        }}'
+      new: '{{ trigger.to_state.state | int(0) }}'
+      old: '{{ trigger.from_state.state | int(0) }}'
+  - variables:
+      delta: '{{ new - old }}'
+  - action: homeassistant.update_entity
+    alias: Pull the latest error list from Tdarr
+    continue_on_error: true
+    target:
+      entity_id:
+      - sensor.tdarr_latest_transcode_errors
+      - sensor.tdarr_latest_health_errors
+  - variables:
+      details: "{%- set date_key = 'lastTranscodeDate' if trigger.id == 'transcode'
+        else 'lastHealthCheckDate' -%}\n{%- set items = (state_attr(details_entity,
+        'array') or []) | selectattr(date_key, 'defined') | sort(attribute=date_key,
+        reverse=true) | list -%}\n{%- for f in items[:[delta, 3] | min] %}\n• {{ f.fileNameWithoutExtension
+        }} ({{ (f[date_key] / 1000) | timestamp_custom('%d/%m %H:%M') }})\n  {{ f.get('transcodeErrorReason')
+        or ('Health check failed – ' ~ f.get('video_codec_name', '?') ~ ' ' ~ f.get('video_resolution',
+        '')) }}\n{%- endfor %}\n{%- if delta > 3 %}\n…and {{ delta - 3 }} more{% endif
+        %}"
+  - action: notify.mobile_app_adrian_s26
+    data:
+      data:
+        actions:
+        - action: URI
+          title: Open Tdarr
+          uri: http://192.168.34.76:8265
+        clickAction: http://192.168.34.76:8265
+        group: tdarr
+        tag: tdarr-{{ trigger.id }}-errors
+      message: '{{ details if details | trim else kind ~ '' errors rose from '' ~
+        old ~ '' to '' ~ new ~ '' (no file details returned).'' }}'
+      title: 'Tdarr: {{ delta }} new {{ kind | lower }} error{{ ''s'' if delta > 1
+        else '''' }} ({{ new }} total)'
+  mode: queued
